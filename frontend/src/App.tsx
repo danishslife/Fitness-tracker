@@ -1,31 +1,26 @@
-import { useState } from "react";
-// import "./App.css";
-import Container from "@mui/material/Container";
-import Box from "@mui/material/Box";
 import HomePage from "./pages/HomePage";
 import LoginPage from "./pages/LoginPage";
-import { Navbar } from "./components/Navbar";
-import { getToken, clearToken } from "./api/authToken";
+import AccountPage from "./pages/AccountPage";
+import { RequireAuth } from "./routes/RequireAuth";
+import { AppLayout } from "./layouts/AppLayout";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
 function App() {
-  const [isLoggedIn, setIsLoggedIn] = useState(() => getToken() !== null);
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
 
-  const handleLogout = () => {
-    clearToken();
-    setIsLoggedIn(false);
-  };
+        <Route element={<RequireAuth />}>
+          <Route element={<AppLayout />}>
+            <Route index element={<HomePage />} />
+            <Route path="account" element={<AccountPage />} />
+          </Route>
+        </Route>
 
-  return isLoggedIn ? (
-    <>
-      <Navbar onLogout={handleLogout} />
-      <Container maxWidth="md">
-        <Box sx={{ py: 2, textAlign: "center" }}>
-          <HomePage />
-        </Box>
-      </Container>
-    </>
-  ) : (
-    <LoginPage onSuccess={() => setIsLoggedIn(true)} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </BrowserRouter>
   );
 }
 

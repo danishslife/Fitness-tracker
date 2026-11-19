@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { MouseEvent } from "react";
 import AppBar from "@mui/material/AppBar";
 import Toolbar from "@mui/material/Toolbar";
@@ -10,8 +10,10 @@ import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
 import PersonIcon from "@mui/icons-material/Person";
 import MenuIcon from "@mui/icons-material/Menu";
-import { getUser } from "../api/AuthService";
+import { Link } from "react-router-dom";
+import { useUser } from "../auth/useUser";
 import { useColorMode } from "../theme/ThemeModeProvider";
+import { Button } from "@mui/material";
 
 function getGreeting(hour: number) {
   if (hour >= 5 && hour < 12) {
@@ -38,8 +40,7 @@ function getInitials(firstName: string, lastName: string) {
 
 export const Navbar = ({ onLogout }: NavbarProps) => {
   const { mode, toggleColorMode } = useColorMode();
-  const [displayName, setDisplayName] = useState("");
-  const [initials, setInitials] = useState("");
+  const { user } = useUser();
   const [menuAnchor, setMenuAnchor] = useState<null | HTMLElement>(null);
   const now = new Date();
   const greeting = getGreeting(now.getHours());
@@ -49,29 +50,12 @@ export const Navbar = ({ onLogout }: NavbarProps) => {
     year: "numeric",
   }).format(now);
 
-  useEffect(() => {
-    let cancelled = false;
-
-    void getUser().then(
-      (user) => {
-        if (cancelled) {
-          return;
-        }
-        const name = [user.firstName, user.lastName].filter(Boolean).join(" ");
-        setDisplayName(name);
-        setInitials(getInitials(user.firstName ?? "", user.lastName ?? ""));
-      },
-      () => {
-        if (cancelled) {
-          return;
-        }
-      },
-    );
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const displayName = user
+    ? [user.firstName, user.lastName].filter(Boolean).join(" ")
+    : "";
+  const initials = user
+    ? getInitials(user.firstName ?? "", user.lastName ?? "")
+    : "";
 
   const handleOpenMenu = (event: MouseEvent<HTMLElement>) => {
     setMenuAnchor(event.currentTarget);
@@ -91,24 +75,37 @@ export const Navbar = ({ onLogout }: NavbarProps) => {
     toggleColorMode();
   };
 
+  const toolbarSx = {
+    justifyContent: "space-between",
+    alignItems: "center",
+    py: 1.5,
+    minHeight: 72,
+  } as const;
+
+  const navLeadingSx = {
+    display: "flex",
+    alignItems: "center",
+    gap: 1.8,
+    minWidth: 0,
+  } as const;
+
+  const navActionsSx = {
+    display: "flex",
+    alignItems: "center",
+    flexShrink: 0,
+    gap: 1,
+  } as const;
+
   return (
     <AppBar position="static" elevation={0}>
-      <Toolbar
-        sx={{
-          justifyContent: "space-between",
-          alignItems: "center",
-          py: 1.5,
-          minHeight: 72,
-        }}
-      >
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1.8 }}>
+      <Toolbar sx={toolbarSx}>
+        <Box sx={navLeadingSx}>
           <Avatar
             sx={{
               width: 48,
               height: 48,
               fontSize: "1rem",
               fontWeight: 700,
-            //   color: "#fff",
             }}
           >
             {initials || <PersonIcon fontSize="medium" />}
@@ -132,17 +129,26 @@ export const Navbar = ({ onLogout }: NavbarProps) => {
           </Box>
         </Box>
 
-        <IconButton
-          color="inherit"
-          edge="end"
-          aria-label="open menu"
-          aria-controls={menuAnchor ? "navbar-menu" : undefined}
-          aria-haspopup="true"
-          aria-expanded={menuAnchor ? "true" : undefined}
-          onClick={handleOpenMenu}
-        >
-          <MenuIcon />
-        </IconButton>
+        <Box sx={navActionsSx} component="nav" aria-label="Main navigation">
+          <Button color="inherit" component={Link} to="/">
+            Home
+          </Button>
+          <Button color="inherit" component={Link} to="/account">
+            Account
+          </Button>
+
+          <IconButton
+            color="inherit"
+            aria-label="open menu"
+            aria-controls={menuAnchor ? "navbar-menu" : undefined}
+            aria-haspopup="true"
+            aria-expanded={menuAnchor ? "true" : undefined}
+            onClick={handleOpenMenu}
+          >
+            <MenuIcon />
+          </IconButton>
+        </Box>
+
         <Menu
           id="navbar-menu"
           anchorEl={menuAnchor}
@@ -154,6 +160,7 @@ export const Navbar = ({ onLogout }: NavbarProps) => {
           <MenuItem onClick={handleToggleColorMode}>
             {mode === "dark" ? "Light mode" : "Dark mode"}
           </MenuItem>
+
           <MenuItem onClick={handleLogout}>Log out</MenuItem>
         </Menu>
       </Toolbar>

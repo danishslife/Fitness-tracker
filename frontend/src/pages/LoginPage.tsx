@@ -1,4 +1,10 @@
 import { useState } from "react";
+import {
+  Navigate,
+  useLocation,
+  useNavigate,
+  type Location,
+} from "react-router-dom";
 import "../styles/loginPage.css";
 import { useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -9,6 +15,7 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import Alert from "@mui/material/Alert";
 import { login, register as registerUser } from "../api/AuthService";
+import { getToken } from "../api/authToken";
 
 const loginSchema = z.object({
   email: z.string().trim().email("Invalid email address"),
@@ -23,11 +30,12 @@ const registerSchema = loginSchema.extend({
 
 type RegisterFormData = z.infer<typeof registerSchema>;
 
-type LoginPageProps = {
-  onSuccess: () => void;
-};
+export default function LoginPage() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const from =
+    (location.state as { from?: Location } | null)?.from?.pathname ?? "/";
 
-export default function LoginPage({ onSuccess }: LoginPageProps) {
   const [mode, setMode] = useState<"login" | "register">("login");
   const [error, setError] = useState<string | null>(null);
 
@@ -40,6 +48,10 @@ export default function LoginPage({ onSuccess }: LoginPageProps) {
       mode === "register" ? registerSchema : loginSchema,
     ) as unknown as Resolver<RegisterFormData>,
   });
+
+  if (getToken() !== null) {
+    return <Navigate to={from} replace />;
+  }
 
   const onSubmit = async (data: RegisterFormData) => {
     setError(null);
@@ -54,7 +66,7 @@ export default function LoginPage({ onSuccess }: LoginPageProps) {
       } else {
         await login(data.email, data.password);
       }
-      onSuccess();
+      navigate(from, { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
     }

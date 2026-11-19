@@ -1,6 +1,6 @@
 import type { ApiErrorResponse } from "../types/exercise";
 import type { AuthResponse, AuthUser } from "../types/auth";
-import { setToken } from "./authToken";
+import { clearToken, setToken } from "./authToken";
 import { authFetch } from "./authFetch";
 
 async function parseResponse<T>(res: Response): Promise<T> {
@@ -49,3 +49,32 @@ export async function getUser(): Promise<AuthUser> {
   return data.user;
 }
 
+export async function updateUser(
+  firstName?: string,
+  lastName?: string,
+  oldPassword?: string,
+  newPassword?: string,
+): Promise<AuthUser> {
+  const res = await authFetch(`${import.meta.env.VITE_API_URL}/api/auth/me`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ firstName, lastName, oldPassword, newPassword }),
+  });
+
+  const data = await parseResponse<{ user: AuthUser }>(res);
+  return data.user;
+}
+
+export async function deleteUser(password: string): Promise<void> {
+  const res = await authFetch(`${import.meta.env.VITE_API_URL}/api/auth/me`, {
+    method: "DELETE",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ password }),
+  });
+  await parseResponse<{ message: string }>(res);
+  clearToken();
+}
