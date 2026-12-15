@@ -1,5 +1,6 @@
 import "reflect-metadata";
 import "dotenv/config";
+import path from "node:path";
 import { DataSource } from "typeorm";
 import { SnakeNamingStrategy } from "typeorm-naming-strategies";
 import { User } from "./entities/User";
@@ -15,6 +16,9 @@ if (!databaseUrl) {
   throw new Error("DATABASE_URL environment variable is required");
 }
 
+/** Migrations live beside this file: `src/migrations` in dev, `dist/migrations` after build. */
+const migrationsDir = path.join(__dirname, "migrations");
+
 const AppDataSource = new DataSource({
   type: "postgres",
   url: databaseUrl,
@@ -29,7 +33,7 @@ const AppDataSource = new DataSource({
   synchronize: false,
   logging: process.env.TYPEORM_LOGGING === "true",
   namingStrategy: new SnakeNamingStrategy(),
-  migrations: ["src/migrations/*.{ts,js}"],
+  migrations: [path.join(migrationsDir, "*.{js,ts}")],
   migrationsTableName: "migrations",
 });
 
