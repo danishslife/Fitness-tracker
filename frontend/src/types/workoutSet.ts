@@ -6,6 +6,7 @@ export interface WorkoutSet {
   weight: number;
   reps: number;
   performedAt: string;
+  createdAt?: string;
 }
 
 export type CreateWorkoutSetData = {

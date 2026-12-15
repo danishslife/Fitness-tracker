@@ -2,7 +2,7 @@ import express from "express";
 import type { Request, Response } from "express";
 import { QueryFailedError, IsNull } from "typeorm";
 import type { FindOptionsOrder } from "typeorm";
-import { AppDataSource } from "../data-source";
+import AppDataSource from "../data-source";
 import { Exercise } from "../entities/Exercise";
 import { requireAuth } from "../middlewares/requireAuth";
 import type { User } from "../entities/User";

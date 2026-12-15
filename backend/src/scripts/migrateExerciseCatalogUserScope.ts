@@ -1,6 +1,6 @@
 import "reflect-metadata";
 import "dotenv/config";
-import { AppDataSource } from "../data-source";
+import AppDataSource from "../data-source";
 
 /**
  * One-time DDL: scope custom catalog rows per user (nullable user_id).

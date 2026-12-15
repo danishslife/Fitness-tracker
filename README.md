@@ -13,6 +13,13 @@ A full-stack web app for logging gym workouts by date. Create an account, pick a
 - **Set logging** — create, edit, and delete sets with weight and rep tracking
 - **Grouped display** — sets grouped by exercise in expandable MUI accordions
 
+### Workout templates
+
+- **My Templates** (`/templates`) — create, edit, and delete reusable workout templates (name + ordered sets)
+- **Use template** — apply a template to the selected day with **merge** (keep existing sets, add template sets) or **replace** (clear the day, then apply)
+- **Save as template** — snapshot a logged workout day into a new template or overwrite an existing one; offered when the day’s sets differ from the last applied template snapshot
+- **Per-day metadata** — tracks which template was applied and a sets snapshot so re-apply and save-as-template flows stay consistent
+
 ### Accounts and auth
 
 - **Register / log in** — email, password (min 8 characters), first and last name
@@ -44,19 +51,21 @@ Fitness-tracker/
 │   └── src/
 │       ├── api/              # AuthService, ExerciseService, WorkoutSetService, authFetch
 │       ├── auth/             # UserProvider, useUser (shared session user)
-│       ├── components/       # Navbar, WorkoutCard, UpsertSetDialog, account/* dialogs
+│       ├── components/       # Navbar, WorkoutCard, template dialogs, account/* dialogs
 │       ├── layouts/          # AppLayout (navbar + outlet + UserProvider)
-│       ├── pages/            # HomePage, LoginPage, AccountPage
+│       ├── pages/            # HomePage, MyTemplatesPage, LoginPage, AccountPage
 │       ├── routes/           # RequireAuth route guard
 │       ├── theme/            # Light/dark MUI themes
 │       └── types/
 └── backend/                  # Express API
     └── src/
-        ├── entities/         # User, Exercise (catalog), WorkoutSet
+        ├── entities/         # User, Exercise, WorkoutSet, WorkoutTemplate, WorkoutMetaData
         ├── middlewares/      # requireAuth, schemaValidator
-        ├── routes/           # /api/auth, /api/exercise, /api/workoutSet
+        ├── routes/           # /api/auth, /api/exercise, /api/workoutSet, /api/workoutTemplate, /api/workoutMetaData
+        ├── services/         # Template apply/save and workout-day metadata
+        ├── migrations/       # TypeORM migrations (template tables, indexes)
         ├── data-source.ts    # TypeORM Postgres connection (synchronize: false)
-        └── scripts/          # seedExerciseCatalog, migrateExerciseCatalogUserScope
+        └── scripts/          # seedExerciseCatalog, smokeWorkoutTemplateFlow, migration helpers
 ```
 
 ## Getting started
@@ -98,9 +107,10 @@ Generate a secret locally (PowerShell example):
 
 Do not commit `.env`.
 
-Ensure the database schema exists (TypeORM `synchronize` is **off** — use migrations or apply DDL to match `entities/`). Seed the exercise catalog:
+TypeORM `synchronize` is **off**. Apply migrations, then seed the exercise catalog:
 
 ```bash
+npm run migration:run
 npm run seed:catalog
 ```
 
@@ -131,15 +141,16 @@ VITE_API_URL=http://localhost:3000
 npm run dev
 ```
 
-Open the URL Vite prints (usually `http://localhost:5173`). Register or log in, use **Home** for workouts and **Account** for profile settings.
+Open the URL Vite prints (usually `http://localhost:5173`). Register or log in, use **Home** for workouts, **My Templates** to manage templates, and **Account** for profile settings.
 
 ## Frontend routes
 
 | Path       | Access        | Description |
 | ---------- | ------------- | ----------- |
 | `/login`   | Public        | Login / register |
-| `/`        | Authenticated | Workout calendar and sets |
-| `/account` | Authenticated | Profile, password, delete account |
+| `/`          | Authenticated | Workout calendar and sets |
+| `/templates` | Authenticated | Create and manage workout templates |
+| `/account`   | Authenticated | Profile, password, delete account |
 
 ## API reference
 
@@ -180,13 +191,35 @@ Requires Bearer token. All sets are scoped to the logged-in user.
 | PATCH  | `/:id` | Update `weight` and/or `reps` |
 | DELETE | `/:id` | Remove set |
 
+### Workout templates — `/api/workoutTemplate`
+
+Requires Bearer token. Template names are unique per user (case-insensitive).
+
+| Method | Route | Description |
+| ------ | ----- | ----------- |
+| GET | `/` | List the user’s templates |
+| GET | `/:id` | Template with ordered sets and exercises |
+| POST | `/` | Create template (`name`, `sets[]` with `exercise`, `weight`, `reps`, `sortOrder`) |
+| PUT | `/:id` | Replace template name and sets |
+| DELETE | `/:id` | Delete template |
+| POST | `/from-workout-day` | Save a day’s sets as a template (`action`: `create` + `name`, or `overwrite` + `templateId`; include `workoutDate`, `startDate`, `endDate`) |
+| POST | `/:id/apply` | Apply template to a day (`performedAt`, date range, `workoutDate`, `mode`: `merge` \| `replace`, optional `forceReapply`) |
+
+### Workout day metadata — `/api/workoutMetaData`
+
+Requires Bearer token.
+
+| Method | Route | Description |
+| ------ | ----- | ----------- |
+| GET | `/?workoutDate=YYYY-MM-DD` | Metadata for that day (applied template, sets snapshot), or `null` |
+
 ## Deployment
 
 Split deployment:
 
 - **Frontend (Vercel)** — root directory `frontend`, build `npm run build`, output `dist`. Set `VITE_API_URL` to the public backend URL. Do not put secrets on Vercel.
 - **Backend (Railway)** — root directory `backend`, build `npm run build`, start `npm start`. Set `DATABASE_URL`, `JWT_SECRET`; let Railway set `PORT`.
-- **Database** — PostgreSQL on Railway or similar. After first deploy, run `npm run seed:catalog` once against production (from a machine with access or a one-off job).
+- **Database** — PostgreSQL on Railway or similar. After first deploy, run `npm run migration:run` and `npm run seed:catalog` once against production (one-off shell or CI job with `DATABASE_URL`).
 
 ## NPM scripts
 
@@ -198,7 +231,11 @@ Split deployment:
 | `npm run build` | Compile to `dist/` |
 | `npm start` | Run production build |
 | `npm run seed:catalog` | Seed or upsert global exercise catalog |
+| `npm run migration:run` | Apply pending TypeORM migrations |
+| `npm run migration:revert` | Revert the last migration |
+| `npm run migration:show` | List migration status |
 | `npm run migrate:catalog-user-scope` | One-off migration helper for catalog user scoping (see script header) |
+| `npm run smoke:templates` | Local smoke test for template save/apply flow |
 
 ### Frontend (`frontend/`)
 

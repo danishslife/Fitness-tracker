@@ -6,7 +6,7 @@ import { User } from "../entities/User";
 import { z } from "zod";
 import { validateBody } from "../middlewares/schemaValidator";
 import { requireAuth } from "../middlewares/requireAuth";
-import { AppDataSource } from "../data-source";
+import AppDataSource from "../data-source";
 import { QueryFailedError } from "typeorm";
 
 const registerSchema = z.object({

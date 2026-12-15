@@ -1,23 +1,33 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import Alert from "@mui/material/Alert";
 import { getAllWorkoutSets } from "../api/WorkoutSetService";
+import { getWorkoutMetaDataForDate } from "../api/WorkoutMetaDataService";
 import type { WorkoutSet } from "../types/workoutSet";
+import type { WorkoutMetaData } from "../types/workoutMetaData";
 import { WorkoutCard } from "../components/WorkoutCard";
 import { WorkoutDatePicker } from "../components/WorkoutDatePicker";
+import { shouldShowSaveAsTemplate } from "../utils/workoutSnapshot";
 import Box from "@mui/material/Box";
 import Card from "@mui/material/Card";
 
 export const HomePage = () => {
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<WorkoutSet[]>([]);
+  const [workoutMetaData, setWorkoutMetaData] = useState<WorkoutMetaData | null>(
+    null,
+  );
   const [loading, setLoading] = useState(true);
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
 
-  const fetchAllWorkoutSets = useCallback(async () => {
+  const refreshDay = useCallback(async () => {
     try {
-      const { workoutSets } = await getAllWorkoutSets(selectedDate);
+      const [{ workoutSets }, metaResponse] = await Promise.all([
+        getAllWorkoutSets(selectedDate),
+        getWorkoutMetaDataForDate(selectedDate),
+      ]);
       setData(workoutSets);
+      setWorkoutMetaData(metaResponse.workoutMetaData);
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unknown error");
@@ -28,13 +38,18 @@ export const HomePage = () => {
 
   useEffect(() => {
     let cancelled = false;
+    setLoading(true);
 
-    void getAllWorkoutSets(selectedDate).then(
-      ({ workoutSets }) => {
+    void Promise.all([
+      getAllWorkoutSets(selectedDate),
+      getWorkoutMetaDataForDate(selectedDate),
+    ]).then(
+      ([{ workoutSets }, metaResponse]) => {
         if (cancelled) {
           return;
         }
         setData(workoutSets);
+        setWorkoutMetaData(metaResponse.workoutMetaData);
         setError(null);
         setLoading(false);
       },
@@ -57,9 +72,15 @@ export const HomePage = () => {
     setLoading(true);
   }, []);
 
-  const handleFailure = useCallback((error: string) => {
-    setError(error);
+  const handleFailure = useCallback((message: string) => {
+    setError(message);
   }, []);
+
+  const showSaveAsTemplate = useMemo(
+    () =>
+      shouldShowSaveAsTemplate(data, workoutMetaData?.setsSnapshot ?? null),
+    [data, workoutMetaData],
+  );
 
   return (
     <Box
@@ -93,11 +114,14 @@ export const HomePage = () => {
         {!loading && (
           <WorkoutCard
             onSaveFailure={handleFailure}
-            onEditSuccess={() => void fetchAllWorkoutSets()}
-            onDeleteSuccess={() => void fetchAllWorkoutSets()}
-            onSaveSuccess={() => void fetchAllWorkoutSets()}
+            onEditSuccess={() => void refreshDay()}
+            onDeleteSuccess={() => void refreshDay()}
+            onSaveSuccess={() => void refreshDay()}
+            onTemplateActionSuccess={() => void refreshDay()}
             workoutSets={data}
             selectedDate={selectedDate}
+            workoutMetaData={workoutMetaData}
+            showSaveAsTemplate={showSaveAsTemplate}
           />
         )}
       </Card>

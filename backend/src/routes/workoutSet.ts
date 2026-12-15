@@ -6,7 +6,7 @@ import { WorkoutSet } from "../entities/WorkoutSet";
 import { Exercise } from "../entities/Exercise";
 import { validateBody } from "../middlewares/schemaValidator";
 import { requireAuth } from "../middlewares/requireAuth";
-import { AppDataSource } from "../data-source";
+import AppDataSource from "../data-source";
 
 const router = express.Router();
 
@@ -67,45 +67,49 @@ router.get("/", async (req: Request, res: Response) => {
   }
 });
 
-router.post("/", validateBody(createSetSchema), async (req, res) => {
-  const user = res.locals["user"];
-  const exerciseId = req.body.exercise as number;
+router.post(
+  "/",
+  validateBody(createSetSchema),
+  async (req: Request, res: Response) => {
+    const user = res.locals["user"];
+    const exerciseId = req.body.exercise as number;
 
-  const exercise = await AppDataSource.getRepository(Exercise).findOne({
-    where: { id: exerciseId },
-    relations: { user: true },
-  });
+    const exercise = await AppDataSource.getRepository(Exercise).findOne({
+      where: { id: exerciseId },
+      relations: { user: true },
+    });
 
-  if (!exercise) {
-    res.status(400).json({ message: "Invalid exercise id" });
-    return;
-  }
+    if (!exercise) {
+      res.status(400).json({ message: "Invalid exercise id" });
+      return;
+    }
 
-  const exerciseOwnerId = exercise.user?.id;
-  if (exerciseOwnerId != null && exerciseOwnerId !== user.id) {
-    res.status(400).json({ message: "Invalid exercise id" });
-    return;
-  }
+    const exerciseOwnerId = exercise.user?.id;
+    if (exerciseOwnerId != null && exerciseOwnerId !== user.id) {
+      res.status(400).json({ message: "Invalid exercise id" });
+      return;
+    }
 
-  try {
-    const saved = await workoutSetRepository().save(
-      workoutSetRepository().create({
-        weight: req.body.weight,
-        reps: req.body.reps,
-        performedAt: new Date(req.body.performedAt),
-        user,
-        exercise,
-      }),
-    );
+    try {
+      const saved = await workoutSetRepository().save(
+        workoutSetRepository().create({
+          weight: req.body.weight,
+          reps: req.body.reps,
+          performedAt: new Date(req.body.performedAt),
+          user,
+          exercise,
+        }),
+      );
 
-    const withExercise = await loadWorkoutSetWithExercise(saved.id);
-    res.status(201).json(withExercise);
-  } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "An error occurred";
-    res.status(400).json({ message });
-  }
-});
+      const withExercise = await loadWorkoutSetWithExercise(saved.id);
+      res.status(201).json(withExercise);
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "An error occurred";
+      res.status(400).json({ message });
+    }
+  },
+);
 
 router.get("/:id", getWorkoutSet, (_req, res) => {
   res.json(res.locals["workoutSet"]);

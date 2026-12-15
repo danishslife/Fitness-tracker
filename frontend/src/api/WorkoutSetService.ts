@@ -5,6 +5,7 @@ import type {
   WorkoutSet,
   WorkoutSetsResponse,
 } from "../types/workoutSet";
+import { getWorkoutDayRange } from "./workoutDayRange";
 import { authFetch } from "./authFetch";
 
 async function parseResponse<T>(res: Response): Promise<T> {
@@ -22,12 +23,9 @@ async function parseResponse<T>(res: Response): Promise<T> {
 export async function getAllWorkoutSets(
   selectedDate: Date,
 ): Promise<WorkoutSetsResponse> {
-  const startOfDay = new Date(selectedDate);
-  startOfDay.setHours(0, 0, 0, 0);
-  const endOfDay = new Date(selectedDate);
-  endOfDay.setHours(23, 59, 59, 999);
+  const { startDate, endDate } = getWorkoutDayRange(selectedDate);
   const res = await authFetch(
-    `${import.meta.env.VITE_API_URL}/api/workoutSet/?startDate=${startOfDay.toISOString()}&endDate=${endOfDay.toISOString()}`,
+    `${import.meta.env.VITE_API_URL}/api/workoutSet/?startDate=${startDate}&endDate=${endDate}`,
   );
 
   return parseResponse<WorkoutSetsResponse>(res);

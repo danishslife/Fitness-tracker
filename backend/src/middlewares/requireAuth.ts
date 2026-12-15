@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { User } from "../entities/User";
-import { AppDataSource } from "../data-source";
+import AppDataSource from "../data-source";
 
 export async function requireAuth(
   req: Request,

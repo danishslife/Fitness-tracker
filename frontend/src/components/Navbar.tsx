@@ -133,6 +133,9 @@ export const Navbar = ({ onLogout }: NavbarProps) => {
           <Button color="inherit" component={Link} to="/">
             Home
           </Button>
+          <Button color="inherit" component={Link} to="/templates">
+            My Templates
+          </Button>
           <Button color="inherit" component={Link} to="/account">
             Account
           </Button>

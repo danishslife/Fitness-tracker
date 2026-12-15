@@ -10,6 +10,7 @@ import {
 } from "typeorm";
 import { WorkoutSet } from "./WorkoutSet";
 import { User } from "./User";
+import { WorkoutTemplateSet } from "./WorkoutTemplateSet";
 
 @Entity("exercise_catalog")
 export class Exercise {
@@ -34,4 +35,7 @@ export class Exercise {
 
   @OneToMany(() => WorkoutSet, (workoutSet) => workoutSet.exercise)
   workoutSets!: WorkoutSet[];
+
+  @OneToMany(()=> WorkoutTemplateSet, (workoutTemplateSet) => workoutTemplateSet.exercise)
+  workoutTemplateSet!: WorkoutTemplateSet[]
 }

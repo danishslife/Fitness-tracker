@@ -8,6 +8,8 @@ import {
 } from "typeorm";
 import { WorkoutSet } from "./WorkoutSet";
 import { Exercise } from "./Exercise";
+import { WorkoutTemplate } from "./WorkoutTemplate";
+import { WorkoutMetaData } from "./WorkoutMetaData";
 
 @Entity("users")
 export class User {
@@ -37,4 +39,10 @@ export class User {
 
   @OneToMany(() => Exercise, (exercise) => exercise.user)
   exercises!: Exercise[];
+
+  @OneToMany(() => WorkoutTemplate, (workoutTemplate) => workoutTemplate.user)
+  workoutTemplates!: WorkoutTemplate[];
+
+  @OneToMany(() => WorkoutMetaData, (wmd) => wmd.user)
+  workoutMetaData!: WorkoutMetaData[];
 }

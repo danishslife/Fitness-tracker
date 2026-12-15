@@ -5,7 +5,9 @@ import cors from "cors";
 import exerciseRouter from "./routes/exercise";
 import workoutSetRouter from "./routes/workoutSet";
 import authRouter from "./routes/auth";
-import { AppDataSource } from "./data-source";
+import workoutTemplateRouter from "./routes/workoutTemplate";
+import workoutMetaDataRouter from "./routes/workoutMetaData";
+import AppDataSource from "./data-source";
 
 async function main() {
   await AppDataSource.initialize();
@@ -19,6 +21,8 @@ async function main() {
   app.use("/api/exercise", exerciseRouter);
   app.use("/api/workoutSet", workoutSetRouter);
   app.use("/api/auth", authRouter);
+  app.use("/api/workoutTemplate", workoutTemplateRouter);
+  app.use("/api/workoutMetaData", workoutMetaDataRouter);
 
   const port = process.env.PORT || 3000;
   app.listen(port, () => console.log(`Listening on port ${port}`));
