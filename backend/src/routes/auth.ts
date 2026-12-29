@@ -21,10 +21,13 @@ const loginSchema = z.object({
   password: z.string().min(1, "Password is required"),
 });
 
+const weightUnitSchema = z.enum(["lb", "kg"]);
+
 const updateProfileSchema = z
   .object({
     firstName: z.string().trim().min(1, "First name can't be empty."),
     lastName: z.string().trim().min(1, "Last name can't be empty."),
+    weightUnit: weightUnitSchema,
     newPassword: z.string().min(8, "Password must be at least 8 characters."),
     oldPassword: z.string().min(1, "Current password is required."),
   })
@@ -71,6 +74,7 @@ const toPublicUser = (user: User) => ({
   email: user.email,
   firstName: user.firstName,
   lastName: user.lastName,
+  weightUnit: user.weightUnit === "kg" ? "kg" : "lb",
 });
 
 const router = express.Router();
@@ -113,12 +117,7 @@ router.post(
       );
       res.status(201).json({
         token: signToken(String(user.id)),
-        user: {
-          id: user.id,
-          email: user.email,
-          firstName: user.firstName,
-          lastName: user.lastName,
-        },
+        user: toPublicUser(user),
       });
     } catch (error: unknown) {
       if (isDuplicateKeyError(error)) {
@@ -155,12 +154,7 @@ router.post(
 
       res.json({
         token: signToken(String(user.id)),
-        user: {
-          id: user.id,
-          email: user.email,
-          lastName: user.lastName,
-          firstName: user.firstName,
-        },
+        user: toPublicUser(user),
       });
     } catch (error: unknown) {
       const message =
@@ -180,7 +174,7 @@ router.patch(
   requireAuth,
   validateBody(updateProfileSchema),
   async (req: Request, res: Response) => {
-    const { firstName, lastName, newPassword, oldPassword } =
+    const { firstName, lastName, weightUnit, newPassword, oldPassword } =
       req.body as z.infer<typeof updateProfileSchema>;
     const authUser = res.locals["user"];
     const user = await userRepository.findOne({
@@ -191,6 +185,7 @@ router.patch(
         firstName: true,
         lastName: true,
         password: true,
+        weightUnit: true,
       },
     });
 
@@ -201,6 +196,7 @@ router.patch(
 
     if (firstName != null) user.firstName = firstName;
     if (lastName != null) user.lastName = lastName;
+    if (weightUnit != null) user.weightUnit = weightUnit;
     if (newPassword != null && oldPassword != null) {
       const isMatch = await bcrypt.compare(oldPassword, user.password);
       if (!isMatch) {

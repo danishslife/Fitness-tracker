@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { EditWeightUnitDialog } from "../components/account/EditWeightUnitDialog";
+import { normalizeWeightUnit } from "../utils/weightLabel";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
@@ -14,6 +16,8 @@ const muted = "#6b7280";
 const AccountPage = () => {
   const { user, setUser } = useUser();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [weightUnitDialogOpen, setWeightUnitDialogOpen] = useState(false);
+  const weightUnit = normalizeWeightUnit(user?.weightUnit);
 
   const openDeleteDialog = () => setDeleteDialogOpen(true);
 
@@ -91,6 +95,12 @@ const AccountPage = () => {
           mode="editPass"
           onSaveSuccess={setUser}
         />
+        <AccountField
+          label="Weight unit"
+          defaultValue={weightUnit === "kg" ? "Kilograms (kg)" : "Pounds (lb)"}
+          disable={false}
+          onChangeClick={() => setWeightUnitDialogOpen(true)}
+        />
 
         <Box sx={{ mt: 1, mb: 4 }}>
           <Button
@@ -159,6 +169,13 @@ const AccountPage = () => {
           </Button>
         </Box>
       </Card>
+
+      <EditWeightUnitDialog
+        open={weightUnitDialogOpen}
+        initialUnit={weightUnit}
+        onClose={() => setWeightUnitDialogOpen(false)}
+        onSaveSuccess={setUser}
+      />
 
       <DeleteAccountDialog
         open={deleteDialogOpen}

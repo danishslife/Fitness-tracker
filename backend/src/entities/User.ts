@@ -28,6 +28,9 @@ export class User {
   @Column({ type: "text", nullable: false })
   password!: string;
 
+  @Column({ name: "weight_unit", type: "text", default: "lb", nullable: false })
+  weightUnit!: "lb" | "kg";
+
   @CreateDateColumn({ name: "created_at", type: "timestamptz" })
   createdAt!: Date;
 

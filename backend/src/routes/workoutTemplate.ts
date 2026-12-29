@@ -20,6 +20,12 @@ import {
   TemplateNameConflictError,
 } from "../services/workoutTemplateSaveFromDayService";
 import { templateNameSchema } from "../utils/normalizeTemplateName";
+import {
+  getWeightUnit,
+  serializeWorkoutSets,
+  serializeWorkoutTemplate,
+  userUnitToLb,
+} from "../utils/weightConversion";
 
 const router = express.Router();
 
@@ -150,7 +156,18 @@ router.post(
             };
 
       const workoutTemplate = await saveWorkoutDayToTemplate(params);
-      res.status(200).json({ workoutTemplate });
+      const unit = getWeightUnit(user);
+      const withSets = await workoutTemplateRepository().findOne({
+        where: { id: workoutTemplate.id },
+        relations: { workoutTemplateSet: { exercise: true } },
+        order: { workoutTemplateSet: { sortOrder: "ASC", id: "ASC" } },
+      });
+      res.status(200).json({
+        workoutTemplate:
+          withSets != null
+            ? serializeWorkoutTemplate(withSets, unit)
+            : workoutTemplate,
+      });
     } catch (error) {
       if (error instanceof NoWorkoutSetsForDayError) {
         res.status(400).json({ message: error.message });
@@ -195,7 +212,10 @@ router.post(
         forceReapply: req.body.forceReapply,
       });
 
-      res.status(200).json({ workoutSets });
+      const unit = getWeightUnit(user);
+      res.status(200).json({
+        workoutSets: serializeWorkoutSets(workoutSets, unit),
+      });
     } catch (error) {
       if (error instanceof WorkoutTemplateNotFoundError) {
         res.status(404).json({ message: error.message });
@@ -241,7 +261,10 @@ router.get("/:id", async (req: Request, res: Response) => {
       return;
     }
 
-    res.status(200).json({ workoutTemplate });
+    const unit = getWeightUnit(user);
+    res.status(200).json({
+      workoutTemplate: serializeWorkoutTemplate(workoutTemplate, unit),
+    });
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Couldn't fetch Template";
@@ -255,6 +278,7 @@ router.post(
   validateExercise,
   async (req: Request, res: Response) => {
     const user = res.locals["user"] as User;
+    const unit = getWeightUnit(user);
     const sets = req.body.sets as {
       exercise: number;
       weight: number;
@@ -276,7 +300,7 @@ router.post(
 
         const setEntities = sets.map((set) =>
           setRepository.create({
-            weight: set.weight,
+            weight: userUnitToLb(set.weight, unit),
             reps: set.reps,
             sortOrder: set.sortOrder,
             workoutTemplate: { id: savedTemplate.id },
@@ -293,7 +317,9 @@ router.post(
         });
       });
 
-      res.status(201).json({ workoutTemplate: created });
+      res.status(201).json({
+        workoutTemplate: serializeWorkoutTemplate(created, unit),
+      });
     } catch (error) {
       if (error instanceof QueryFailedError) {
         const driverError = error.driverError as {
@@ -323,7 +349,8 @@ router.put(
   validateBody(updateWorkoutTemplateSchema),
   validateExercise,
   async (req: Request, res: Response) => {
-    const user = res.locals["user"];
+    const user = res.locals["user"] as User;
+    const unit = getWeightUnit(user);
     const templateId = Number(req.params["id"]);
     const sets = req.body.sets as {
       exercise: number;
@@ -361,7 +388,7 @@ router.put(
 
         const newSets = sets.map((set) =>
           setRepo.create({
-            weight: set.weight,
+            weight: userUnitToLb(set.weight, unit),
             reps: set.reps,
             sortOrder: set.sortOrder,
             workoutTemplate: { id: templateId },
@@ -377,7 +404,9 @@ router.put(
         });
       });
 
-      res.status(200).json({ workoutTemplate: updated });
+      res.status(200).json({
+        workoutTemplate: serializeWorkoutTemplate(updated, unit),
+      });
     } catch (error) {
       if (error instanceof QueryFailedError) {
         const driverError = error.driverError as {

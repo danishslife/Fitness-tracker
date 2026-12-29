@@ -29,6 +29,7 @@ A full-stack web app for logging gym workouts by date. Create an account, pick a
 - **Delete account** — password-confirmed deletion; removes the user and cascades to their workout sets and custom exercises
 - **Shared user state** — `UserProvider` keeps the navbar greeting and account page in sync after profile updates
 - **Light / dark mode** — toggle from the navbar menu (preference stored in `localStorage`)
+- **Weight units** — account preference for **lb** or **kg**; weights are stored as pounds in the database and converted for display and input
 
 ### Quality and validation
 
@@ -167,7 +168,7 @@ Authorization: Bearer <token>
 | POST   | `/register`  | No     | `firstName`, `lastName`, `email`, `password` (min 8). Returns `{ token, user }`. |
 | POST   | `/login`     | No     | `email`, `password`. Returns `{ token, user }`. |
 | GET    | `/me`        | Bearer | Current user (`id`, `email`, `firstName`, `lastName`). |
-| PATCH  | `/me`        | Bearer | Partial update: `firstName`, `lastName`, and/or `oldPassword` + `newPassword` together. |
+| PATCH  | `/me`        | Bearer | Partial update: `firstName`, `lastName`, `weightUnit` (`lb` \| `kg`), and/or `oldPassword` + `newPassword` together. |
 | DELETE | `/me`        | Bearer | Delete account. JSON body: `{ "password": "..." }` (current password). |
 
 ### Exercise catalog — `/api/exercise`

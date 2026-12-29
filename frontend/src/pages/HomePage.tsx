@@ -10,8 +10,10 @@ import { WorkoutDatePicker } from "../components/WorkoutDatePicker";
 import { shouldShowSaveAsTemplate } from "../utils/workoutSnapshot";
 import Box from "@mui/material/Box";
 import Card from "@mui/material/Card";
+import { useUser } from "../auth/useUser";
 
 export const HomePage = () => {
+  const { user } = useUser();
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<WorkoutSet[]>([]);
   const [workoutMetaData, setWorkoutMetaData] = useState<WorkoutMetaData | null>(
@@ -65,7 +67,7 @@ export const HomePage = () => {
     return () => {
       cancelled = true;
     };
-  }, [selectedDate]);
+  }, [selectedDate, user?.weightUnit]);
 
   const handleDateSelect = useCallback((date: Date) => {
     setSelectedDate(date);

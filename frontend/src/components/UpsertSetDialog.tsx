@@ -1,4 +1,4 @@
-import { useEffect, useState, type KeyboardEvent } from "react";
+import { useEffect, useState, type KeyboardEvent, useMemo } from "react";
 import Dialog from "@mui/material/Dialog";
 import DialogTitle from "@mui/material/DialogTitle";
 import DialogContent from "@mui/material/DialogContent";
@@ -18,6 +18,8 @@ import { getAllExercises } from "../api/ExerciseService";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { useUser } from "../auth/useUser";
+import { normalizeWeightUnit, weightFieldLabel } from "../utils/weightLabel";
 
 const setFormSchema = z.object({
   exercise: z.number().int().positive("Exercise is required"),
@@ -48,6 +50,7 @@ type UpsertSetDialogProps = {
   | {
       mode: "addSet";
       exercise: Exercise;
+      lastSetForExercise: WorkoutSet | undefined;
     }
   | {
       mode: "log";
@@ -75,7 +78,11 @@ const emptyForm: SetFormData = {
 const getInitialFormData = (
   props:
     | { mode: "editSet"; workoutSet: WorkoutSet }
-    | { mode: "addSet"; exercise: Exercise }
+    | {
+        mode: "addSet";
+        exercise: Exercise;
+        lastSetForExercise: WorkoutSet | undefined;
+      }
     | { mode: "log" },
 ): SetFormData => {
   if (props.mode === "editSet") {
@@ -89,8 +96,8 @@ const getInitialFormData = (
   if (props.mode === "addSet") {
     return {
       exercise: props.exercise.id,
-      weight: "",
-      reps: "",
+      weight: props.lastSetForExercise ? String(props.lastSetForExercise.weight) : "",
+      reps: props.lastSetForExercise ? String(props.lastSetForExercise.reps) : "",
     };
   }
 
@@ -120,8 +127,11 @@ export const UpsertSetDialog = ({
   const mode = props.mode;
   const editWorkoutSetId =
     props.mode === "editSet" ? props.workoutSet.id : undefined;
-  const addExerciseId =
-    props.mode === "addSet" ? props.exercise.id : undefined;
+  const addExerciseId = props.mode === "addSet" ? props.exercise.id : undefined;
+  const lastSetForExerciseId =
+    props.mode === "addSet" ? props.lastSetForExercise?.id : undefined;
+  const { user } = useUser();
+  const weightLabel = weightFieldLabel(normalizeWeightUnit(user?.weightUnit));
   const [exerciseOptions, setExerciseOptions] = useState<Exercise[]>([]);
   const [openAddExercise, setOpenAddExercise] = useState(false);
   const [addExerciseDialogKey, setAddExerciseDialogKey] = useState(0);
@@ -143,7 +153,14 @@ export const UpsertSetDialog = ({
 
     reset(getInitialFormData(props));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- props read for getInitialFormData; stable via mode/editWorkoutSetId/addExerciseId
-  }, [open, reset, mode, editWorkoutSetId, addExerciseId]);
+  }, [
+    open,
+    reset,
+    mode,
+    editWorkoutSetId,
+    addExerciseId,
+    lastSetForExerciseId,
+  ]);
 
   const isNameDisabled = mode !== "log";
 
@@ -232,6 +249,15 @@ export const UpsertSetDialog = ({
       shouldValidate: true,
     });
   }
+  const sortedExerciseOptions = useMemo(
+    () =>
+      [...exerciseOptions].sort(
+        (a, b) =>
+          a.targetMuscleGroup.localeCompare(b.targetMuscleGroup) ||
+          a.name.localeCompare(b.name),
+      ),
+    [exerciseOptions],
+  );
 
   return (
     <>
@@ -254,7 +280,11 @@ export const UpsertSetDialog = ({
             justifyContent: "space-between",
           }}
         >
-          Add Workout
+          {props.mode === "editSet"
+            ? `Edit ${props.workoutSet.exercise.name}`
+            : props.mode === "addSet"
+              ? `Add set — ${props.exercise.name}`
+              : "Add Workout"}
           <IconButton aria-label="close" onClick={onClose}>
             ✕
           </IconButton>
@@ -273,7 +303,8 @@ export const UpsertSetDialog = ({
                 <Autocomplete
                   disabled={isNameDisabled}
                   disableClearable
-                  options={exerciseOptions}
+                  options={sortedExerciseOptions}
+                  groupBy={(option) => option.targetMuscleGroup}
                   getOptionLabel={(option) => option.name}
                   isOptionEqualToValue={(option, value) =>
                     option.id === value.id
@@ -305,7 +336,7 @@ export const UpsertSetDialog = ({
                 {...field}
                 margin="normal"
                 fullWidth
-                label="Weight"
+                label={weightLabel}
                 type="number"
                 error={!!fieldState.error}
                 helperText={fieldState.error?.message}

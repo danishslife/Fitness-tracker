@@ -16,6 +16,8 @@ import TableRow from "@mui/material/TableRow";
 import AddIcon from "@mui/icons-material/Add";
 import EditIcon from "@mui/icons-material/Edit";
 import { deleteOneWorkoutSet } from "../api/WorkoutSetService";
+import { useUser } from "../auth/useUser";
+import { normalizeWeightUnit, weightColumnLabel } from "../utils/weightLabel";
 
 interface SetTableProps {
   onSaveFailure: (error: string) => void;
@@ -32,6 +34,9 @@ export const SetTable = ({
   onAddSet,
   onSaveFailure,
 }: SetTableProps) => {
+  const { user } = useUser();
+  const weightLabel = weightColumnLabel(normalizeWeightUnit(user?.weightUnit));
+
   const handleDelete = async (id: number) => {
     if (!id) return;
     try {
@@ -64,7 +69,7 @@ export const SetTable = ({
           <TableHead>
             <TableRow>
               <TableCell>Set</TableCell>
-              <TableCell>Weight (lbs) </TableCell>
+              <TableCell>{weightLabel}</TableCell>
               <TableCell>Reps</TableCell>
               <TableCell align="right" sx={{ width: 48 }} />
             </TableRow>

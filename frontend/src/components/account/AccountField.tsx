@@ -19,6 +19,7 @@ export type AccountFieldProps = {
   mode?: AccountFieldDialogMode;
   type?: "text" | "email" | "password";
   onSaveSuccess?: (user: AuthUser) => void;
+  onChangeClick?: () => void;
 };
 
 export function AccountField({
@@ -28,10 +29,15 @@ export function AccountField({
   disable,
   mode,
   onSaveSuccess,
+  onChangeClick,
 }: AccountFieldProps) {
   const [open, setOpen] = useState(false);
 
   const handleClickOpen = () => {
+    if (onChangeClick) {
+      onChangeClick();
+      return;
+    }
     if (mode) {
       setOpen(true);
     }
@@ -111,7 +117,7 @@ export function AccountField({
       <Box sx={{ display: "flex", justifyContent: "flex-end", mt: 0.75 }}>
         <Button
           type="button"
-          disabled={disable}
+          disabled={disable && !onChangeClick}
           disableRipple
           onClick={handleClickOpen}
           sx={{

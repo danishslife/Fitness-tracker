@@ -3,6 +3,10 @@ import type { Request, Response } from "express";
 import { requireAuth } from "../middlewares/requireAuth";
 import type { User } from "../entities/User";
 import { workoutMetaDataRepository } from "../services/workoutMetaDataService";
+import {
+  getWeightUnit,
+  serializeWorkoutMetaData,
+} from "../utils/weightConversion";
 
 const router = express.Router();
 
@@ -28,8 +32,12 @@ router.get("/", async (req: Request, res: Response) => {
       relations: { appliedTemplate: true },
     });
 
+    const unit = getWeightUnit(user);
     res.status(200).json({
-      workoutMetaData: workoutMetaData ?? null,
+      workoutMetaData:
+        workoutMetaData != null
+          ? serializeWorkoutMetaData(workoutMetaData, unit)
+          : null,
     });
   } catch (error) {
     const message =

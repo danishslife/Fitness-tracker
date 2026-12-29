@@ -49,6 +49,9 @@ export const WorkoutCard = ({
   const [editExercise, setEditExercise] = useState<Exercise | null>(null);
   const [useTemplateOpen, setUseTemplateOpen] = useState(false);
   const [saveTemplateOpen, setSaveTemplateOpen] = useState(false);
+  const [lastSetForExercise, setLastSetForExercise] = useState<
+    WorkoutSet | undefined
+  >();
 
   const groupedByExercise = useMemo((): Record<string, WorkoutSet[]> => {
     return workoutSets.reduce<Record<string, WorkoutSet[]>>((acc, item) => {
@@ -75,6 +78,8 @@ export const WorkoutCard = ({
   }
 
   function handleAddSet(exercise: Exercise) {
+    const lastSet = groupedByExercise[exercise.id]?.at(-1);
+    setLastSetForExercise(lastSet);
     setMode("addSet");
     setEditExercise(exercise);
     setOpen(true);
@@ -90,6 +95,7 @@ export const WorkoutCard = ({
     setMode(null);
     setEditWorkoutSet(null);
     setEditExercise(null);
+    setLastSetForExercise(undefined);
   };
 
   const [expandedByExerciseId, setExpandedByExerciseId] = useState<
@@ -237,6 +243,7 @@ export const WorkoutCard = ({
           mode="addSet"
           exercise={editExercise}
           selectedDate={selectedDate}
+          lastSetForExercise={lastSetForExercise}
         />
       )}
       {mode === "log" && (
@@ -267,7 +274,6 @@ export const WorkoutCard = ({
         onSuccess={onTemplateActionSuccess}
         onFailure={onSaveFailure}
       />
-
     </CardContent>
   );
-}
+};

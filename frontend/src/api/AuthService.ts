@@ -1,5 +1,6 @@
 import type { ApiErrorResponse } from "../types/exercise";
-import type { AuthResponse, AuthUser } from "../types/auth";
+import type { AuthResponse, AuthUser, WeightUnit } from "../types/auth";
+import { normalizeWeightUnit } from "../utils/weightLabel";
 import { clearToken, setToken } from "./authToken";
 import { authFetch } from "./authFetch";
 
@@ -26,7 +27,13 @@ export async function register(
   });
   const data = await parseResponse<AuthResponse>(res);
   setToken(data.token);
-  return data;
+  return {
+    ...data,
+    user: {
+      ...data.user,
+      weightUnit: normalizeWeightUnit(data.user.weightUnit),
+    },
+  };
 }
 
 export async function login(
@@ -40,13 +47,22 @@ export async function login(
   });
   const data = await parseResponse<AuthResponse>(res);
   setToken(data.token);
-  return data;
+  return {
+    ...data,
+    user: {
+      ...data.user,
+      weightUnit: normalizeWeightUnit(data.user.weightUnit),
+    },
+  };
 }
 
 export async function getUser(): Promise<AuthUser> {
   const res = await authFetch(`${import.meta.env.VITE_API_URL}/api/auth/me`);
   const data = await parseResponse<{ user: AuthUser }>(res);
-  return data.user;
+  return {
+    ...data.user,
+    weightUnit: normalizeWeightUnit(data.user.weightUnit),
+  };
 }
 
 export async function updateUser(
@@ -54,17 +70,27 @@ export async function updateUser(
   lastName?: string,
   oldPassword?: string,
   newPassword?: string,
+  weightUnit?: WeightUnit,
 ): Promise<AuthUser> {
   const res = await authFetch(`${import.meta.env.VITE_API_URL}/api/auth/me`, {
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ firstName, lastName, oldPassword, newPassword }),
+    body: JSON.stringify({
+      firstName,
+      lastName,
+      oldPassword,
+      newPassword,
+      weightUnit,
+    }),
   });
 
   const data = await parseResponse<{ user: AuthUser }>(res);
-  return data.user;
+  return {
+    ...data.user,
+    weightUnit: normalizeWeightUnit(data.user.weightUnit),
+  };
 }
 
 export async function deleteUser(password: string): Promise<void> {

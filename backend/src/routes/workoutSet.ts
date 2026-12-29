@@ -7,6 +7,13 @@ import { Exercise } from "../entities/Exercise";
 import { validateBody } from "../middlewares/schemaValidator";
 import { requireAuth } from "../middlewares/requireAuth";
 import AppDataSource from "../data-source";
+import type { User } from "../entities/User";
+import {
+  getWeightUnit,
+  serializeWorkoutSet,
+  serializeWorkoutSets,
+  userUnitToLb,
+} from "../utils/weightConversion";
 
 const router = express.Router();
 
@@ -48,7 +55,8 @@ router.get("/", async (req: Request, res: Response) => {
       return;
     }
 
-    const user = res.locals["user"];
+    const user = res.locals["user"] as User;
+    const unit = getWeightUnit(user);
 
     const workoutSets = await workoutSetRepository().find({
       where: {
@@ -59,7 +67,7 @@ router.get("/", async (req: Request, res: Response) => {
       order: { performedAt: "ASC", createdAt: "ASC" },
     });
 
-    res.json({ workoutSets });
+    res.json({ workoutSets: serializeWorkoutSets(workoutSets, unit) });
   } catch (error: unknown) {
     const message =
       error instanceof Error ? error.message : "An error occurred";
@@ -71,7 +79,8 @@ router.post(
   "/",
   validateBody(createSetSchema),
   async (req: Request, res: Response) => {
-    const user = res.locals["user"];
+    const user = res.locals["user"] as User;
+    const unit = getWeightUnit(user);
     const exerciseId = req.body.exercise as number;
 
     const exercise = await AppDataSource.getRepository(Exercise).findOne({
@@ -93,7 +102,7 @@ router.post(
     try {
       const saved = await workoutSetRepository().save(
         workoutSetRepository().create({
-          weight: req.body.weight,
+          weight: userUnitToLb(req.body.weight as number, unit),
           reps: req.body.reps,
           performedAt: new Date(req.body.performedAt),
           user,
@@ -102,7 +111,11 @@ router.post(
       );
 
       const withExercise = await loadWorkoutSetWithExercise(saved.id);
-      res.status(201).json(withExercise);
+      if (withExercise == null) {
+        res.status(500).json({ message: "An error occurred" });
+        return;
+      }
+      res.status(201).json(serializeWorkoutSet(withExercise, unit));
     } catch (error) {
       const message =
         error instanceof Error ? error.message : "An error occurred";
@@ -111,8 +124,11 @@ router.post(
   },
 );
 
-router.get("/:id", getWorkoutSet, (_req, res) => {
-  res.json(res.locals["workoutSet"]);
+router.get("/:id", getWorkoutSet, (req, res) => {
+  const user = res.locals["user"] as User;
+  const unit = getWeightUnit(user);
+  const workoutSet = res.locals["workoutSet"] as WorkoutSet;
+  res.json(serializeWorkoutSet(workoutSet, unit));
 });
 
 router.patch(
@@ -120,10 +136,12 @@ router.patch(
   validateBody(editSetSchema),
   getWorkoutSet,
   async (req, res) => {
+    const user = res.locals["user"] as User;
+    const unit = getWeightUnit(user);
     const workoutSet = res.locals["workoutSet"] as WorkoutSet;
 
     if (req.body.weight != null) {
-      workoutSet.weight = req.body.weight;
+      workoutSet.weight = userUnitToLb(req.body.weight, unit);
     }
     if (req.body.reps != null) {
       workoutSet.reps = req.body.reps;
@@ -132,7 +150,11 @@ router.patch(
     try {
       const updated = await workoutSetRepository().save(workoutSet);
       const reloaded = await loadWorkoutSetWithExercise(updated.id);
-      res.json(reloaded);
+      if (reloaded == null) {
+        res.status(500).json({ message: "An error occurred" });
+        return;
+      }
+      res.json(serializeWorkoutSet(reloaded, unit));
     } catch (error) {
       const message =
         error instanceof Error ? error.message : "An error occurred";

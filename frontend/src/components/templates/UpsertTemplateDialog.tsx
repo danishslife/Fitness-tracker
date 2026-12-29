@@ -20,6 +20,8 @@ import {
 } from "../../api/WorkoutTemplateService";
 import type { Exercise } from "../../types/exercise";
 import type { WorkoutTemplateSetInput } from "../../types/workoutTemplate";
+import { useUser } from "../../auth/useUser";
+import { normalizeWeightUnit, weightFieldLabel } from "../../utils/weightLabel";
 
 type TemplateRow = {
   key: string;
@@ -60,6 +62,8 @@ export function UpsertTemplateDialog({
   onClose,
   onSuccess,
 }: UpsertTemplateDialogProps) {
+  const { user } = useUser();
+  const weightLabel = weightFieldLabel(normalizeWeightUnit(user?.weightUnit));
   const [name, setName] = useState("");
   const [rows, setRows] = useState<TemplateRow[]>([emptyRow()]);
   const [exerciseOptions, setExerciseOptions] = useState<Exercise[]>([]);
@@ -266,7 +270,7 @@ export function UpsertTemplateDialog({
                   disabled={loading}
                 />
                 <TextField
-                  label="Weight"
+                  label={weightLabel}
                   type="number"
                   size="small"
                   sx={{ flex: 1, ...hideNumberSpinnersSx }}
